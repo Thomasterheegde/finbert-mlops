@@ -62,3 +62,14 @@ def test_predict_long_text_is_truncated_not_rejected(client: TestClient):
     response = client.post("/predict", json={"text": long_text})
     assert response.status_code == 200
     assert response.json()["sentiment"] in VALID_SENTIMENTS
+
+
+def test_metrics_exposes_prometheus_counters(client: TestClient):
+    client.post("/predict", json={"text": HEADLINES[0]})
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain")
+    body = response.text
+    assert "prediction_requests_total" in body
+    assert "prediction_latency_ms_bucket" in body
+    assert "prediction_errors_total" in body

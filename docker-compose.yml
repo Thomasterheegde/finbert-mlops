@@ -51,6 +51,19 @@ services:
 
     restart: unless-stopped
 
+  # Scrapes the API's /metrics endpoint (see prometheus.yml).
+  # UI: http://localhost:9090
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: finbert-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
 # Keeps downloaded HuggingFace models between container restarts
 # (used when MODEL_SOURCE=huggingface).
 volumes:
