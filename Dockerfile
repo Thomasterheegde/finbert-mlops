@@ -15,8 +15,14 @@ WORKDIR /app
 
 # Install dependencies first so this layer is cached between code changes.
 # The CPU-only PyTorch index keeps the image several GB smaller than the CUDA build.
+# fasttext has no prebuilt wheel for Python 3.12, so a C++ compiler is needed to
+# build it; the compiler is removed again in the same layer to keep the image small.
 COPY requirements.txt .
-RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt \
+    && apt-get purge -y --auto-remove build-essential \
+    && rm -rf /var/lib/apt/lists/*
 
 # Download the HuggingFace model and patch its broken id2label config at build
 # time, so the container starts without needing to fetch or fix the model.
