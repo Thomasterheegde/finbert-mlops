@@ -1,0 +1,57 @@
+# FastAPI sentiment service.
+# Start the MLflow server on the host first:
+#   mlflow server --port 5000 --host 0.0.0.0
+# then: docker compose up --build
+
+services:
+
+  api:
+    # 1. Build the image from the Dockerfile in this directory
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: finbert-api:latest
+    container_name: finbert-api
+
+    # 2. Port mapping host:container
+    ports:
+      - "8000:8000"
+
+    # 3. Environment variables from .env
+    env_file:
+      - .env
+    environment:
+      # Inside the container, "localhost" is the container itself, so point at the
+      # MLflow server on the host. This overrides the value in .env.
+      MLFLOW_TRACKING_URI: http://host.docker.internal:5000
+      API_HOST: 0.0.0.0
+      API_PORT: "8000"
+
+    # 4. MLflow run and artifact stores, so the API can reach the registered model
+    volumes:
+      - ./mlruns:/app/mlruns:ro
+      - ./mlartifacts:/app/mlartifacts:ro
+      - hf-cache:/app/.cache/huggingface
+
+    # 6. Let the container resolve the host's MLflow server (needed on Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # 5. Health check on GET /health (Python, since the slim image has no curl)
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=5).status == 200 else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+    restart: unless-stopped
+
+# Keeps downloaded HuggingFace models between container restarts
+# (used when MODEL_SOURCE=huggingface).
+volumes:
+  hf-cache:

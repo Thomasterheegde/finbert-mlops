@@ -1,0 +1,21 @@
+# Keep the build context small and secrets out of the image
+.env
+.venv/
+venv/
+.git/
+.github/
+.dvc/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# Data and model stores are mounted or downloaded at runtime
+data/
+mlruns/
+mlartifacts/
+models/
+
+# Not needed by the API
+tests/
+monitoring/
+*.log
